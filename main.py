@@ -23,7 +23,7 @@ class Measurement(MeasurementBase, table=True):
     id: Optional[int] = SQLField(default=None, primary_key=True)
 
     __table_args__ = (
-        UniqueConstraint("date", name="uix_date"),
+        UniqueConstraint("date_measurement", name="uix_date"),
     )
 
 
@@ -36,7 +36,7 @@ class MeasurementCreate(BaseModel):
 
 class MeasurementRead(BaseModel):
     id: int
-    date: date
+    date_measurement: date
     weight_kg: float
     waist_cm: float
     notes: Optional[str]
@@ -62,7 +62,8 @@ def get_session():
 app = FastAPI(title="Weight & Waist Tracker")
 
 
-async def lifespan(app: FastAPI):
+@app.on_event("startup")
+def on_startup():
     create_db_and_tables()
 
 
@@ -112,7 +113,7 @@ def list_measurements(
     if to_date:
         query = query.where(Measurement.date_measurement <= to_date)
 
-    query = query.order_by(Measurement.date_measurement)
+    query = query.order_by("date_measurement")
     measurements = session.exec(query).all()
     return measurements
 
@@ -127,7 +128,7 @@ def moving_average(
     if window_days <= 0:
         raise HTTPException(status_code=400, detail="window_days debe ser > 0")
 
-    query = select(Measurement).order_by(Measurement.date_measurement)
+    query = select(Measurement).order_by("date_measurement")
     if from_date:
         query = query.where(Measurement.date_measurement >= from_date)
     if to_date:
